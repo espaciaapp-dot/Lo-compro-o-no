@@ -1,5 +1,19 @@
 # Workspace
 
+## Reglas del proyecto Lo Compro o No
+
+Estas reglas aplican a todos los cambios futuros en `artifacts/locompro`:
+
+1. **No cambiar la estructura del proyecto sin avisar** — cualquier reorganización de carpetas o archivos requiere confirmación explícita del usuario primero.
+2. **No convertir la app en web app** — el target principal es iOS/Android via Expo Go. El soporte web es secundario y no debe dictar decisiones de arquitectura.
+3. **No reemplazar Expo por otra herramienta** — Expo SDK + Expo Router son el stack elegido. No migrar a bare React Native, Next.js ni ningún otro framework.
+4. **No mezclar lógica de análisis con componentes visuales** — la lógica de puntuación vive en `utils/scoreProduct.ts` y `constants/rules.ts`. Los componentes solo consumen resultados, no calculan nada.
+5. **No agregar librerías innecesarias** — antes de añadir cualquier dependencia, verificar si se puede resolver con lo que ya existe en el proyecto.
+6. **Priorizar compatibilidad con Expo Go** — evitar módulos nativos que requieran prebuild o EAS. Preferir APIs de Expo sobre bare native.
+7. **Cada cambio debe mantener funcionando el flujo principal** — el flujo Home → Scanner → Frequency → Result debe funcionar correctamente después de cualquier modificación.
+
+---
+
 ## Overview
 
 pnpm workspace monorepo using TypeScript. Each package manages its own dependencies.
