@@ -1,0 +1,68 @@
+Quiero que construyas una app móvil real con Expo y React Native, no una demo web.
+
+Nombre tentativo: Lo compro o no lo compro.
+
+Objetivo:
+La app permite escanear el código de barras de un alimento en supermercado, consultar el producto usando Open Food Facts API y entregar un diagnóstico principal:
+- Lo compro
+- Lo compro con matiz
+- No lo compro
+
+El usuario debe seleccionar frecuencia de consumo antes del resultado:
+- Ocasional
+- Moderado
+- Frecuente
+
+El análisis debe usar estas reglas:
+- 60% tabla nutricional
+- 40% ingredientes
+- debe ponderar calorías, azúcares, sodio, grasas saturadas, proteínas y nivel de procesamiento
+- ingredientes críticos deben ponderarse según orden de aparición
+- debe existir lógica especial para bebidas, snacks, alcohol y productos donde la tabla nutricional no refleja completamente el riesgo
+
+La app debe mostrar:
+1. nombre del producto
+2. imagen si existe
+3. puntaje general de 1 a 100
+4. diagnóstico principal
+5. resumen contextual
+6. iconos o chips con nivel bajo/medio/alto de:
+   - calorías
+   - azúcares
+   - sodio
+   - grasas
+   - proteínas
+   - procesamiento
+
+Planes:
+- Free: 3 análisis al mes, sin recomendaciones personalizadas
+- Pro: análisis ilimitados, recomendación personalizada y cierre exclusivo
+
+Ejemplo de diferencia:
+- Free entrega contexto general, sin sugerencias de ajuste
+- Pro entrega recomendación de frecuencia máxima y cierre personalizado
+
+Requisitos técnicos:
+- usar Expo
+- usar TypeScript
+- usar Expo Router
+- arquitectura ordenada por carpetas
+- componentes reutilizables
+- variables y lógica claras
+- no inventar backend aún
+- historial local de análisis guardado en el dispositivo
+- generar código limpio y preparado para continuar en GitHub y Replit
+
+Pantallas mínimas:
+1. Inicio
+2. Escáner
+3. Resultado
+4. Historial
+5. Planes
+
+Además:
+- crea datos mock si Open Food Facts falla
+- crea una función separada scoreProduct() para el motor de análisis
+- crea un archivo separado con reglas y umbrales
+- deja comentarios mínimos pero útiles
+- prioriza que funcione en Expo Go

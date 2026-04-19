@@ -1,0 +1,27 @@
+kind = "mobile"
+previewPath = "/"
+title = "Lo Compro o No"
+version = "1.0.0"
+id = "artifacts/locompro"
+router = "expo-domain"
+
+[[integratedSkills]]
+name = "expo"
+version = "1.0.0"
+
+[[services]]
+ensurePreviewReachable = "/status"
+name = "expo"
+paths = [ "/" ]
+localPort = 22375
+
+[services.development]
+run = "pnpm --filter @workspace/locompro run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/locompro", "run", "build" ]
+run = [ "pnpm", "--filter", "@workspace/locompro", "run", "serve" ]
+
+[services.env]
+PORT = "22375"
+BASE_PATH = "/"

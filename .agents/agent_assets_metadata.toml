@@ -1,0 +1,8 @@
+uploads = []
+outputs = []
+
+[[generated]]
+id = "Wc48gnyv7Ub2JxEy4nhzE"
+uri = "file://artifacts/locompro/assets/images/icon.png"
+type = "image"
+title = "locompro app icon"
