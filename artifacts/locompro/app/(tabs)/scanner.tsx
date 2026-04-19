@@ -1,11 +1,19 @@
-// Scanner screen — barcode scanner + frequency selector
+// Scanner screen — escáner de código de barras con fallback manual
+// Compatible con Expo Go (expo-camera v17)
 
-import { CameraView, useCameraPermissions } from "expo-camera";
+import {
+  CameraView,
+  FlashMode,
+  useCameraPermissions,
+} from "expo-camera";
 import * as Haptics from "expo-haptics";
 import { router } from "expo-router";
-import React, { useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
+  Animated,
+  Keyboard,
+  KeyboardAvoidingView,
   Platform,
   StyleSheet,
   Text,
@@ -22,87 +30,154 @@ import { saveToHistory } from "@/utils/storage";
 import { ConsumptionFrequency } from "@/types";
 import { Feather } from "@expo/vector-icons";
 
-type ScanStep = "choose_frequency" | "scanning" | "loading";
+// ─── Tipos ────────────────────────────────────────────────────────────────────
 
-const FREQUENCIES: { value: ConsumptionFrequency; label: string; desc: string }[] = [
-  { value: "ocasional", label: "Ocasional", desc: "1–2 veces por semana o menos" },
-  { value: "moderado", label: "Moderado", desc: "3–4 veces por semana" },
-  { value: "frecuente", label: "Frecuente", desc: "Casi todos los dias" },
+type Step = "frequency" | "camera" | "manual" | "loading";
+
+const FREQUENCIES: {
+  value: ConsumptionFrequency;
+  label: string;
+  desc: string;
+  icon: "coffee" | "repeat" | "trending-up";
+}[] = [
+  {
+    value: "ocasional",
+    label: "Ocasional",
+    desc: "1–2 veces por semana o menos",
+    icon: "coffee",
+  },
+  {
+    value: "moderado",
+    label: "Moderado",
+    desc: "3–4 veces por semana",
+    icon: "repeat",
+  },
+  {
+    value: "frecuente",
+    label: "Frecuente",
+    desc: "Casi todos los días",
+    icon: "trending-up",
+  },
 ];
+
+// ─── Componente principal ─────────────────────────────────────────────────────
 
 export default function ScannerScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const [permission, requestPermission] = useCameraPermissions();
   const { plan, canAnalyze, recordUsage } = usePlan();
-  const [step, setStep] = useState<ScanStep>("choose_frequency");
+
+  const [step, setStep] = useState<Step>("frequency");
   const [frequency, setFrequency] = useState<ConsumptionFrequency>("moderado");
-  const [manualBarcode, setManualBarcode] = useState("");
+  const [manualCode, setManualCode] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [torch, setTorch] = useState(false);
   const scannedRef = useRef(false);
+  const inputRef = useRef<TextInput>(null);
 
+  // Línea de escaneo animada
+  const scanLine = useRef(new Animated.Value(0)).current;
 
-  const topPad = Platform.OS === "web" ? Math.max(insets.top, 67) : insets.top;
+  useEffect(() => {
+    if (step !== "camera") return;
+    scannedRef.current = false;
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(scanLine, {
+          toValue: 1,
+          duration: 1800,
+          useNativeDriver: true,
+        }),
+        Animated.timing(scanLine, {
+          toValue: 0,
+          duration: 1800,
+          useNativeDriver: true,
+        }),
+      ])
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [step]);
+
+  // Foco en input al ir a modo manual
+  useEffect(() => {
+    if (step === "manual") {
+      setTimeout(() => inputRef.current?.focus(), 100);
+    }
+  }, [step]);
+
+  const topPad = Platform.OS === "web" ? Math.max(insets.top, 20) : insets.top;
+  const botPad = Platform.OS === "web" ? 34 : insets.bottom;
+
+  // ── Análisis del código ────────────────────────────────────────────────────
 
   async function handleBarcode(barcode: string) {
-    if (scannedRef.current) return;
+    const code = barcode.trim();
+    if (!code || scannedRef.current) return;
     scannedRef.current = true;
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-    setStep("loading");
+
+    if (Platform.OS !== "web") {
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    }
+    Keyboard.dismiss();
     setError(null);
+    setStep("loading");
 
     try {
-      const raw = await fetchProduct(barcode);
+      const raw = await fetchProduct(code);
       const analysis = scoreProduct(raw, frequency, plan === "pro");
       await saveToHistory(analysis);
       await recordUsage();
-
       router.push({
         pathname: "/result",
         params: { analysisJson: JSON.stringify(analysis) },
       });
-    } catch (e) {
-      setError("Error al analizar el producto. Intenta nuevamente.");
+    } catch {
+      setError("No se pudo analizar el producto. Verifica el código e intenta de nuevo.");
       scannedRef.current = false;
-      setStep("scanning");
+      setStep("manual");
     }
   }
 
-  async function handleManualSubmit() {
-    const code = manualBarcode.trim();
-    if (!code) return;
-    await handleBarcode(code);
+  // ── Ir a cámara (solicita permiso si es necesario) ─────────────────────────
+
+  async function goToCamera() {
+    if (Platform.OS === "web") {
+      setStep("manual");
+      return;
+    }
+    if (!permission?.granted) {
+      const result = await requestPermission();
+      if (!result.granted) {
+        setStep("manual");
+        return;
+      }
+    }
+    setStep("camera");
   }
 
-  // ─── Permission denied / not determined ───────────────────────────────────
-  if (!permission) {
-    return (
-      <View style={[styles.center, { backgroundColor: colors.background }]}>
-        <ActivityIndicator color={colors.primary} />
-      </View>
-    );
-  }
+  // ─── PASO 1: Frecuencia ────────────────────────────────────────────────────
 
-  // ─── Step 1: Choose frequency ─────────────────────────────────────────────
-  if (step === "choose_frequency") {
+  if (step === "frequency") {
     return (
-      <View
-        style={[styles.container, { backgroundColor: colors.background }]}
-      >
+      <View style={[styles.screen, { backgroundColor: colors.background }]}>
         <View
           style={[
-            styles.freqContent,
-            { paddingTop: topPad + 20, paddingBottom: insets.bottom + 100 },
+            styles.freqWrapper,
+            { paddingTop: topPad + 24, paddingBottom: botPad + 24 },
           ]}
         >
+          {/* Encabezado */}
           <Text style={[styles.freqTitle, { color: colors.foreground }]}>
-            Frecuencia de consumo
+            ¿Con qué frecuencia{"\n"}lo consumirás?
           </Text>
           <Text style={[styles.freqSubtitle, { color: colors.mutedForeground }]}>
-            Esto ajusta el analisis para tu habito real
+            Esto ajusta el análisis a tu hábito real
           </Text>
 
-          <View style={styles.freqOptions}>
+          {/* Opciones */}
+          <View style={styles.freqList}>
             {FREQUENCIES.map((f) => {
               const selected = frequency === f.value;
               return (
@@ -111,7 +186,9 @@ export default function ScannerScreen() {
                   style={[
                     styles.freqOption,
                     {
-                      backgroundColor: selected ? colors.secondary : colors.card,
+                      backgroundColor: selected
+                        ? colors.secondary
+                        : colors.card,
                       borderColor: selected ? colors.primary : colors.border,
                       borderWidth: selected ? 2 : 1,
                     },
@@ -120,167 +197,414 @@ export default function ScannerScreen() {
                   activeOpacity={0.8}
                   testID={`freq-${f.value}`}
                 >
-                  <View style={styles.freqOptionContent}>
+                  <View
+                    style={[
+                      styles.freqIconBox,
+                      {
+                        backgroundColor: selected
+                          ? colors.primary
+                          : colors.muted,
+                      },
+                    ]}
+                  >
+                    <Feather
+                      name={f.icon}
+                      size={18}
+                      color={
+                        selected ? colors.primaryForeground : colors.mutedForeground
+                      }
+                    />
+                  </View>
+                  <View style={styles.freqText}>
                     <Text
                       style={[
                         styles.freqLabel,
-                        {
-                          color: selected ? colors.primary : colors.foreground,
-                        },
+                        { color: selected ? colors.primary : colors.foreground },
                       ]}
                     >
                       {f.label}
                     </Text>
                     <Text
-                      style={[
-                        styles.freqDesc,
-                        { color: colors.mutedForeground },
-                      ]}
+                      style={[styles.freqDesc, { color: colors.mutedForeground }]}
                     >
                       {f.desc}
                     </Text>
                   </View>
                   {selected && (
-                    <Feather name="check-circle" size={20} color={colors.primary} />
+                    <Feather
+                      name="check-circle"
+                      size={20}
+                      color={colors.primary}
+                    />
                   )}
                 </TouchableOpacity>
               );
             })}
           </View>
 
+          {/* Botón continuar */}
           <TouchableOpacity
             style={[styles.continueBtn, { backgroundColor: colors.primary }]}
-            onPress={() => {
-              if (Platform.OS === "web") {
-                setStep("scanning");
-              } else if (!permission.granted) {
-                requestPermission().then(() => setStep("scanning"));
-              } else {
-                setStep("scanning");
-              }
-            }}
-            activeOpacity={0.85}
+            onPress={goToCamera}
+            activeOpacity={0.88}
             testID="continue-to-scan"
           >
+            <Feather name="camera" size={18} color={colors.primaryForeground} />
             <Text style={[styles.continueBtnText, { color: colors.primaryForeground }]}>
-              Continuar
+              Abrir escáner
             </Text>
-            <Feather name="arrow-right" size={18} color={colors.primaryForeground} />
+          </TouchableOpacity>
+
+          {/* Opción de ingreso manual directo */}
+          <TouchableOpacity
+            style={styles.manualLink}
+            onPress={() => setStep("manual")}
+          >
+            <Text style={[styles.manualLinkText, { color: colors.mutedForeground }]}>
+              Prefiero ingresar el código manualmente
+            </Text>
           </TouchableOpacity>
         </View>
       </View>
     );
   }
 
-  // ─── Step 2: Loading ──────────────────────────────────────────────────────
+  // ─── PASO: Cargando ────────────────────────────────────────────────────────
+
   if (step === "loading") {
     return (
       <View style={[styles.center, { backgroundColor: colors.background }]}>
         <ActivityIndicator size="large" color={colors.primary} />
-        <Text style={[styles.loadingText, { color: colors.mutedForeground }]}>
-          Analizando producto...
+        <Text style={[styles.loadingTitle, { color: colors.foreground }]}>
+          Analizando producto
+        </Text>
+        <Text style={[styles.loadingDesc, { color: colors.mutedForeground }]}>
+          Consultando base de datos nutricional...
         </Text>
       </View>
     );
   }
 
-  // ─── Step 3: Camera scanner ───────────────────────────────────────────────
-  return (
-    <View style={styles.scanContainer}>
-      {Platform.OS !== "web" && permission.granted ? (
-        <CameraView
-          style={StyleSheet.absoluteFill}
-          barcodeScannerSettings={{ barcodeTypes: ["ean13", "ean8", "upc_a", "upc_e", "code128", "code39"] }}
-          onBarcodeScanned={({ data }) => handleBarcode(data)}
-        />
-      ) : (
-        <View style={[StyleSheet.absoluteFill, { backgroundColor: "#111" }]} />
-      )}
+  // ─── PASO: Ingreso manual ─────────────────────────────────────────────────
 
-      {/* Overlay */}
-      <View style={[styles.overlay, { paddingTop: topPad + 16 }]}>
-        {/* Back button */}
-        <TouchableOpacity
-          style={[styles.backBtn, { backgroundColor: "rgba(0,0,0,0.5)" }]}
-          onPress={() => setStep("choose_frequency")}
+  if (step === "manual") {
+    return (
+      <KeyboardAvoidingView
+        style={[styles.screen, { backgroundColor: colors.background }]}
+        behavior={Platform.OS === "ios" ? "padding" : "height"}
+      >
+        <View
+          style={[
+            styles.manualWrapper,
+            { paddingTop: topPad + 24, paddingBottom: botPad + 24 },
+          ]}
         >
-          <Feather name="arrow-left" size={20} color="#fff" />
-        </TouchableOpacity>
+          {/* Encabezado */}
+          <TouchableOpacity
+            style={styles.backRow}
+            onPress={() => {
+              setError(null);
+              setStep("frequency");
+            }}
+          >
+            <Feather name="arrow-left" size={18} color={colors.mutedForeground} />
+            <Text style={[styles.backText, { color: colors.mutedForeground }]}>
+              Volver
+            </Text>
+          </TouchableOpacity>
 
-        {/* Scanning frame */}
-        <View style={styles.frameContainer}>
-          <View style={styles.frame}>
+          <View style={styles.manualIcon}>
+            <Feather name="hash" size={28} color={colors.primary} />
+          </View>
+          <Text style={[styles.manualTitle, { color: colors.foreground }]}>
+            Ingresa el código
+          </Text>
+          <Text style={[styles.manualSubtitle, { color: colors.mutedForeground }]}>
+            Escríbelo tal como aparece bajo el código de barras
+          </Text>
+
+          {error && (
+            <View
+              style={[
+                styles.errorBanner,
+                { backgroundColor: colors.levelHighBg },
+              ]}
+            >
+              <Feather name="alert-circle" size={14} color={colors.levelHigh} />
+              <Text style={[styles.errorText, { color: colors.levelHigh }]}>
+                {error}
+              </Text>
+            </View>
+          )}
+
+          {/* Input */}
+          <View
+            style={[
+              styles.inputRow,
+              { borderColor: colors.border, backgroundColor: colors.card },
+            ]}
+          >
+            <TextInput
+              ref={inputRef}
+              style={[styles.input, { color: colors.foreground }]}
+              value={manualCode}
+              onChangeText={(t) => {
+                setManualCode(t.replace(/\D/g, ""));
+                setError(null);
+              }}
+              placeholder="Ej: 7790580000000"
+              placeholderTextColor={colors.mutedForeground}
+              keyboardType="number-pad"
+              returnKeyType="search"
+              onSubmitEditing={() => handleBarcode(manualCode)}
+              maxLength={14}
+              testID="manual-barcode-input"
+            />
+            {manualCode.length > 0 && (
+              <TouchableOpacity
+                onPress={() => setManualCode("")}
+                style={styles.clearBtn}
+              >
+                <Feather name="x-circle" size={16} color={colors.mutedForeground} />
+              </TouchableOpacity>
+            )}
+          </View>
+          <Text style={[styles.inputHint, { color: colors.mutedForeground }]}>
+            {manualCode.length}/14 dígitos
+          </Text>
+
+          {/* Botón analizar */}
+          <TouchableOpacity
+            style={[
+              styles.analyzeBtn,
+              {
+                backgroundColor:
+                  manualCode.length >= 8 ? colors.primary : colors.muted,
+              },
+            ]}
+            onPress={() => handleBarcode(manualCode)}
+            disabled={manualCode.length < 8}
+            activeOpacity={0.88}
+            testID="manual-submit-btn"
+          >
+            <Feather
+              name="search"
+              size={18}
+              color={
+                manualCode.length >= 8
+                  ? colors.primaryForeground
+                  : colors.mutedForeground
+              }
+            />
+            <Text
+              style={[
+                styles.analyzeBtnText,
+                {
+                  color:
+                    manualCode.length >= 8
+                      ? colors.primaryForeground
+                      : colors.mutedForeground,
+                },
+              ]}
+            >
+              Analizar producto
+            </Text>
+          </TouchableOpacity>
+
+          {/* Volver a cámara (solo nativo) */}
+          {Platform.OS !== "web" && permission?.granted && (
+            <TouchableOpacity
+              style={styles.cameraLink}
+              onPress={() => {
+                setError(null);
+                setStep("camera");
+              }}
+            >
+              <Feather name="camera" size={14} color={colors.primary} />
+              <Text style={[styles.cameraLinkText, { color: colors.primary }]}>
+                Usar cámara en su lugar
+              </Text>
+            </TouchableOpacity>
+          )}
+        </View>
+      </KeyboardAvoidingView>
+    );
+  }
+
+  // ─── PASO: Cámara ─────────────────────────────────────────────────────────
+
+  const frameH = 160;
+  const frameW = 260;
+
+  return (
+    <View style={styles.cameraContainer}>
+      {/* Cámara */}
+      <CameraView
+        style={StyleSheet.absoluteFill}
+        facing="back"
+        enableTorch={torch}
+        barcodeScannerSettings={{
+          barcodeTypes: [
+            "ean13",
+            "ean8",
+            "upc_a",
+            "upc_e",
+            "code128",
+            "code39",
+            "itf14",
+          ],
+        }}
+        onBarcodeScanned={({ data }) => handleBarcode(data)}
+      />
+
+      {/* Capa oscura con ventana transparente (máscara visual) */}
+      <View style={StyleSheet.absoluteFill} pointerEvents="none">
+        {/* Zona superior */}
+        <View style={[styles.maskTop, { backgroundColor: "rgba(0,0,0,0.55)" }]} />
+        {/* Zona media: laterales + frame */}
+        <View style={styles.maskMiddle}>
+          <View style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.55)" }} />
+          <View style={{ width: frameW, height: frameH }} />
+          <View style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.55)" }} />
+        </View>
+        {/* Zona inferior */}
+        <View style={[styles.maskBottom, { backgroundColor: "rgba(0,0,0,0.55)" }]} />
+      </View>
+
+      {/* Overlay de controles */}
+      <View
+        style={[
+          styles.overlay,
+          { paddingTop: topPad + 16, paddingBottom: botPad + 16 },
+        ]}
+      >
+        {/* Barra superior: volver + linterna */}
+        <View style={styles.topBar}>
+          <TouchableOpacity
+            style={[styles.iconBtn, { backgroundColor: "rgba(0,0,0,0.5)" }]}
+            onPress={() => {
+              setTorch(false);
+              setStep("frequency");
+            }}
+          >
+            <Feather name="arrow-left" size={20} color="#fff" />
+          </TouchableOpacity>
+
+          <Text style={styles.cameraTitle}>Escanear código</Text>
+
+          <TouchableOpacity
+            style={[
+              styles.iconBtn,
+              {
+                backgroundColor: torch
+                  ? "rgba(255,220,50,0.3)"
+                  : "rgba(0,0,0,0.5)",
+              },
+            ]}
+            onPress={() => setTorch((t) => !t)}
+            testID="torch-btn"
+          >
+            <Feather
+              name="zap"
+              size={18}
+              color={torch ? "#fde047" : "#fff"}
+            />
+          </TouchableOpacity>
+        </View>
+
+        {/* Marco de escaneo con línea animada */}
+        <View style={styles.frameArea}>
+          <View style={[styles.frame, { width: frameW, height: frameH }]}>
+            {/* Esquinas */}
             <View style={[styles.corner, styles.cornerTL]} />
             <View style={[styles.corner, styles.cornerTR]} />
             <View style={[styles.corner, styles.cornerBL]} />
             <View style={[styles.corner, styles.cornerBR]} />
+
+            {/* Línea de escaneo animada */}
+            <Animated.View
+              style={[
+                styles.scanLine,
+                {
+                  transform: [
+                    {
+                      translateY: scanLine.interpolate({
+                        inputRange: [0, 1],
+                        outputRange: [0, frameH - 2],
+                      }),
+                    },
+                  ],
+                },
+              ]}
+            />
           </View>
-          <Text style={styles.scanHint}>
-            {Platform.OS === "web"
-              ? "Escaner no disponible en web"
-              : "Centra el codigo de barras"}
+
+          <Text style={styles.frameHint}>
+            Centra el código de barras dentro del marco
           </Text>
         </View>
 
-        {/* Manual input */}
+        {/* Panel inferior: ingreso manual */}
         <View
           style={[
-            styles.manualContainer,
-            {
-              backgroundColor: "rgba(0,0,0,0.75)",
-              paddingBottom: insets.bottom + 24,
-            },
+            styles.bottomPanel,
+            { backgroundColor: "rgba(0,0,0,0.72)" },
           ]}
         >
-          <Text style={styles.manualLabel}>O ingresa el codigo manualmente</Text>
-          <View style={styles.manualRow}>
-            <TextInput
-              style={[styles.manualInput, { color: "#fff", borderColor: "rgba(255,255,255,0.3)" }]}
-              value={manualBarcode}
-              onChangeText={setManualBarcode}
-              placeholder="Ej: 7790580000000"
-              placeholderTextColor="rgba(255,255,255,0.4)"
-              keyboardType="numeric"
-              returnKeyType="search"
-              onSubmitEditing={handleManualSubmit}
-              testID="manual-barcode-input"
-            />
-            <TouchableOpacity
-              style={[styles.manualBtn, { backgroundColor: colors.primary }]}
-              onPress={handleManualSubmit}
-              testID="manual-submit-btn"
-            >
-              <Feather name="search" size={18} color="#fff" />
-            </TouchableOpacity>
-          </View>
-          {error && (
-            <Text style={styles.errorText}>{error}</Text>
-          )}
+          <Text style={styles.manualHint}>¿No funciona el escáner?</Text>
+          <TouchableOpacity
+            style={[styles.manualFallbackBtn, { borderColor: "rgba(255,255,255,0.35)" }]}
+            onPress={() => {
+              setTorch(false);
+              setStep("manual");
+            }}
+            testID="go-to-manual-btn"
+          >
+            <Feather name="edit-2" size={14} color="#fff" />
+            <Text style={styles.manualFallbackText}>
+              Ingresar código manualmente
+            </Text>
+          </TouchableOpacity>
         </View>
       </View>
     </View>
   );
 }
 
-const CORNER_SIZE = 24;
-const CORNER_WIDTH = 3;
+// ─── Estilos ──────────────────────────────────────────────────────────────────
+
+const CORNER_LEN = 22;
+const CORNER_W = 3;
 
 const styles = StyleSheet.create({
-  container: { flex: 1 },
+  screen: { flex: 1 },
   center: {
     flex: 1,
     alignItems: "center",
     justifyContent: "center",
-    gap: 12,
+    paddingHorizontal: 32,
+    gap: 10,
   },
-  loadingText: { fontSize: 15, fontFamily: "Inter_400Regular" },
-  freqContent: {
+  loadingTitle: {
+    fontSize: 18,
+    fontFamily: "Inter_600SemiBold",
+    marginTop: 8,
+  },
+  loadingDesc: {
+    fontSize: 13,
+    fontFamily: "Inter_400Regular",
+    textAlign: "center",
+  },
+
+  // ── Frecuencia ──────────────────────────────────────────────────────────────
+  freqWrapper: {
     flex: 1,
     paddingHorizontal: 20,
   },
   freqTitle: {
     fontSize: 24,
     fontFamily: "Inter_700Bold",
+    lineHeight: 32,
     marginBottom: 6,
   },
   freqSubtitle: {
@@ -288,14 +612,22 @@ const styles = StyleSheet.create({
     fontFamily: "Inter_400Regular",
     marginBottom: 28,
   },
-  freqOptions: { gap: 12, marginBottom: 32 },
+  freqList: { gap: 10, marginBottom: 28 },
   freqOption: {
     flexDirection: "row",
     alignItems: "center",
-    padding: 16,
+    padding: 14,
     borderRadius: 14,
+    gap: 12,
   },
-  freqOptionContent: { flex: 1 },
+  freqIconBox: {
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  freqText: { flex: 1 },
   freqLabel: {
     fontSize: 16,
     fontFamily: "Inter_600SemiBold",
@@ -303,123 +635,242 @@ const styles = StyleSheet.create({
   freqDesc: {
     fontSize: 12,
     fontFamily: "Inter_400Regular",
-    marginTop: 2,
+    marginTop: 1,
   },
   continueBtn: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    paddingVertical: 16,
+    paddingVertical: 15,
     borderRadius: 14,
     gap: 8,
+    marginBottom: 14,
   },
   continueBtnText: {
     fontSize: 16,
     fontFamily: "Inter_600SemiBold",
   },
-  scanContainer: { flex: 1, backgroundColor: "#000" },
-  overlay: {
+  manualLink: {
+    alignItems: "center",
+    paddingVertical: 6,
+  },
+  manualLinkText: {
+    fontSize: 13,
+    fontFamily: "Inter_400Regular",
+    textDecorationLine: "underline",
+  },
+
+  // ── Manual ──────────────────────────────────────────────────────────────────
+  manualWrapper: {
     flex: 1,
+    paddingHorizontal: 24,
+  },
+  backRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    marginBottom: 28,
+    alignSelf: "flex-start",
+  },
+  backText: {
+    fontSize: 14,
+    fontFamily: "Inter_500Medium",
+  },
+  manualIcon: {
+    width: 60,
+    height: 60,
+    borderRadius: 18,
+    backgroundColor: "#dcfce7",
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: 16,
+  },
+  manualTitle: {
+    fontSize: 22,
+    fontFamily: "Inter_700Bold",
+    marginBottom: 6,
+  },
+  manualSubtitle: {
+    fontSize: 14,
+    fontFamily: "Inter_400Regular",
+    marginBottom: 24,
+    lineHeight: 20,
+  },
+  errorBanner: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: 8,
+    padding: 12,
+    borderRadius: 10,
+    marginBottom: 16,
+  },
+  errorText: {
+    fontSize: 13,
+    fontFamily: "Inter_400Regular",
+    flex: 1,
+    lineHeight: 18,
+  },
+  inputRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    borderWidth: 1.5,
+    borderRadius: 14,
+    paddingHorizontal: 14,
+    height: 52,
+    marginBottom: 6,
+  },
+  input: {
+    flex: 1,
+    fontSize: 18,
+    fontFamily: "Inter_500Medium",
+    letterSpacing: 1,
+  },
+  clearBtn: {
+    padding: 4,
+  },
+  inputHint: {
+    fontSize: 11,
+    fontFamily: "Inter_400Regular",
+    marginBottom: 24,
+    marginLeft: 4,
+  },
+  analyzeBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    paddingVertical: 15,
+    borderRadius: 14,
+    gap: 8,
+    marginBottom: 16,
+  },
+  analyzeBtnText: {
+    fontSize: 16,
+    fontFamily: "Inter_600SemiBold",
+  },
+  cameraLink: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+    paddingVertical: 6,
+  },
+  cameraLinkText: {
+    fontSize: 13,
+    fontFamily: "Inter_500Medium",
+  },
+
+  // ── Cámara ──────────────────────────────────────────────────────────────────
+  cameraContainer: { flex: 1, backgroundColor: "#000" },
+  maskTop: { height: "25%" },
+  maskMiddle: { flexDirection: "row" },
+  maskBottom: { flex: 1 },
+  overlay: {
+    ...StyleSheet.absoluteFillObject,
+    justifyContent: "space-between",
     paddingHorizontal: 20,
   },
-  backBtn: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
+  topBar: {
+    flexDirection: "row",
     alignItems: "center",
-    justifyContent: "center",
-    alignSelf: "flex-start",
-    marginBottom: 20,
+    justifyContent: "space-between",
   },
-  frameContainer: {
-    flex: 1,
+  iconBtn: {
+    width: 42,
+    height: 42,
+    borderRadius: 21,
     alignItems: "center",
     justifyContent: "center",
-    gap: 20,
+  },
+  cameraTitle: {
+    color: "#fff",
+    fontSize: 16,
+    fontFamily: "Inter_600SemiBold",
+  },
+  frameArea: {
+    alignItems: "center",
+    gap: 16,
   },
   frame: {
-    width: 240,
-    height: 160,
     position: "relative",
   },
   corner: {
     position: "absolute",
-    width: CORNER_SIZE,
-    height: CORNER_SIZE,
+    width: CORNER_LEN,
+    height: CORNER_LEN,
     borderColor: "#ffffff",
   },
   cornerTL: {
     top: 0,
     left: 0,
-    borderTopWidth: CORNER_WIDTH,
-    borderLeftWidth: CORNER_WIDTH,
-    borderTopLeftRadius: 4,
+    borderTopWidth: CORNER_W,
+    borderLeftWidth: CORNER_W,
+    borderTopLeftRadius: 5,
   },
   cornerTR: {
     top: 0,
     right: 0,
-    borderTopWidth: CORNER_WIDTH,
-    borderRightWidth: CORNER_WIDTH,
-    borderTopRightRadius: 4,
+    borderTopWidth: CORNER_W,
+    borderRightWidth: CORNER_W,
+    borderTopRightRadius: 5,
   },
   cornerBL: {
     bottom: 0,
     left: 0,
-    borderBottomWidth: CORNER_WIDTH,
-    borderLeftWidth: CORNER_WIDTH,
-    borderBottomLeftRadius: 4,
+    borderBottomWidth: CORNER_W,
+    borderLeftWidth: CORNER_W,
+    borderBottomLeftRadius: 5,
   },
   cornerBR: {
     bottom: 0,
     right: 0,
-    borderBottomWidth: CORNER_WIDTH,
-    borderRightWidth: CORNER_WIDTH,
-    borderBottomRightRadius: 4,
+    borderBottomWidth: CORNER_W,
+    borderRightWidth: CORNER_W,
+    borderBottomRightRadius: 5,
   },
-  scanHint: {
-    color: "rgba(255,255,255,0.7)",
+  scanLine: {
+    position: "absolute",
+    left: 8,
+    right: 8,
+    height: 2,
+    backgroundColor: "#4ade80",
+    borderRadius: 1,
+    shadowColor: "#4ade80",
+    shadowOpacity: 0.9,
+    shadowRadius: 4,
+    elevation: 4,
+  },
+  frameHint: {
+    color: "rgba(255,255,255,0.75)",
     fontSize: 13,
     fontFamily: "Inter_400Regular",
     textAlign: "center",
+    paddingHorizontal: 20,
   },
-  manualContainer: {
-    paddingHorizontal: 16,
-    paddingTop: 20,
-    gap: 10,
-    borderTopLeftRadius: 20,
-    borderTopRightRadius: 20,
-    marginHorizontal: -20,
-  },
-  manualLabel: {
-    color: "rgba(255,255,255,0.6)",
-    fontSize: 12,
-    fontFamily: "Inter_400Regular",
-    textAlign: "center",
-  },
-  manualRow: {
-    flexDirection: "row",
-    gap: 8,
-  },
-  manualInput: {
-    flex: 1,
-    height: 46,
-    borderWidth: 1,
-    borderRadius: 10,
-    paddingHorizontal: 12,
-    fontSize: 15,
-    fontFamily: "Inter_400Regular",
-  },
-  manualBtn: {
-    width: 46,
-    height: 46,
-    borderRadius: 10,
+  bottomPanel: {
+    borderRadius: 20,
+    paddingVertical: 16,
+    paddingHorizontal: 20,
     alignItems: "center",
-    justifyContent: "center",
+    gap: 12,
+    marginHorizontal: -4,
   },
-  errorText: {
-    color: "#fca5a5",
+  manualHint: {
+    color: "rgba(255,255,255,0.55)",
     fontSize: 12,
     fontFamily: "Inter_400Regular",
-    textAlign: "center",
+  },
+  manualFallbackBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    paddingVertical: 10,
+    paddingHorizontal: 18,
+    borderRadius: 10,
+    borderWidth: 1,
+  },
+  manualFallbackText: {
+    color: "#fff",
+    fontSize: 14,
+    fontFamily: "Inter_500Medium",
   },
 });
