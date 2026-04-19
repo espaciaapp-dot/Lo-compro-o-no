@@ -13,7 +13,7 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useColors } from "@/hooks/useColors";
 import { usePlan, FREE_LIMIT } from "@/context/PlanContext";
-import { loadHistory } from "@/lib/storage";
+import { loadHistory } from "@/utils/storage";
 import { ProductAnalysis } from "@/types";
 import { HistoryItem } from "@/components/HistoryItem";
 import { Feather } from "@expo/vector-icons";

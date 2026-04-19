@@ -16,9 +16,9 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useColors } from "@/hooks/useColors";
 import { usePlan } from "@/context/PlanContext";
-import { fetchProduct } from "@/lib/openFoodFacts";
-import { scoreProduct } from "@/lib/scoreProduct";
-import { saveToHistory } from "@/lib/storage";
+import { fetchProduct } from "@/services/openFoodFacts";
+import { scoreProduct } from "@/utils/scoreProduct";
+import { saveToHistory } from "@/utils/storage";
 import { ConsumptionFrequency } from "@/types";
 import { Feather } from "@expo/vector-icons";
 
@@ -40,6 +40,7 @@ export default function ScannerScreen() {
   const [manualBarcode, setManualBarcode] = useState("");
   const [error, setError] = useState<string | null>(null);
   const scannedRef = useRef(false);
+
 
   const topPad = Platform.OS === "web" ? Math.max(insets.top, 67) : insets.top;
 

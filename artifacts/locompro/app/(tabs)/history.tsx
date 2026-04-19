@@ -14,7 +14,7 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useFocusEffect } from "expo-router";
 import { useColors } from "@/hooks/useColors";
-import { clearHistory, loadHistory } from "@/lib/storage";
+import { clearHistory, loadHistory } from "@/utils/storage";
 import { ProductAnalysis } from "@/types";
 import { HistoryItem } from "@/components/HistoryItem";
 import { Feather } from "@expo/vector-icons";
