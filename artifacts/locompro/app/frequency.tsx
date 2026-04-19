@@ -79,6 +79,13 @@ export default function FrequencyScreen() {
   const [analyzing, setAnalyzing] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  // Si el usuario llegó al límite antes de entrar a esta pantalla, redirigir
+  useEffect(() => {
+    if (!canAnalyze) {
+      router.replace("/upgrade");
+    }
+  }, [canAnalyze]);
+
   // Fetch en segundo plano
   const productRef = useRef<NormalizedProduct | null>(null);
   const fetchingRef = useRef(false);
@@ -139,6 +146,13 @@ export default function FrequencyScreen() {
 
   async function handleAnalyze() {
     if (!barcode || analyzing) return;
+
+    // Doble verificación — por si el límite cambió entre el montaje y el tap
+    if (!canAnalyze) {
+      router.replace("/upgrade");
+      return;
+    }
+
     setAnalyzing(true);
     setError(null);
 

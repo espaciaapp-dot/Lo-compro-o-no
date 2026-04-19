@@ -129,7 +129,7 @@ export default function HomeScreen() {
         onPress={() =>
           canAnalyze
             ? router.push("/(tabs)/scanner")
-            : router.push("/(tabs)/plans")
+            : router.push("/upgrade")
         }
         activeOpacity={0.88}
         testID="scan-cta-button"

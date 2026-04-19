@@ -20,6 +20,8 @@ interface PlanContextValue {
   monthlyUsage: number;
   remainingFree: number;
   canAnalyze: boolean;
+  /** Fecha legible en la que se renueva el contador, ej. "1 de mayo" */
+  nextResetDate: string;
   upgradeToPro: () => void;
   resetToPro: () => void; // for demo purposes
   recordUsage: () => Promise<void>;
@@ -92,6 +94,13 @@ export function PlanProvider({ children }: { children: React.ReactNode }) {
     plan === "pro" ? Infinity : Math.max(0, FREE_MONTHLY_LIMIT - monthlyUsage);
   const canAnalyze = plan === "pro" || remainingFree > 0;
 
+  // Primer día del mes siguiente en formato "1 de mayo"
+  const nextResetDate = (() => {
+    const now = new Date();
+    const first = new Date(now.getFullYear(), now.getMonth() + 1, 1);
+    return first.toLocaleDateString("es-AR", { day: "numeric", month: "long" });
+  })();
+
   return (
     <PlanContext.Provider
       value={{
@@ -99,6 +108,7 @@ export function PlanProvider({ children }: { children: React.ReactNode }) {
         monthlyUsage,
         remainingFree,
         canAnalyze,
+        nextResetDate,
         upgradeToPro,
         resetToPro,
         recordUsage,
