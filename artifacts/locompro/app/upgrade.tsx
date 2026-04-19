@@ -57,7 +57,7 @@ export default function UpgradeScreen() {
   // Si ya es Pro (p. ej. activó desde aquí), volver al inicio
   useEffect(() => {
     if (plan === "pro") {
-      router.replace("/(tabs)/");
+      router.replace("/");
     }
   }, [plan]);
 
@@ -233,7 +233,7 @@ export default function UpgradeScreen() {
 
         {/* Enlace secundario */}
         <TouchableOpacity
-          onPress={() => router.replace("/(tabs)/")}
+          onPress={() => router.replace("/")}
           activeOpacity={0.7}
           style={styles.backLink}
         >

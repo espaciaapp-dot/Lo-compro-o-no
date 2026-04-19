@@ -1,6 +1,5 @@
-// HistoryItem — single row in the analysis history list
+// HistoryItem — fila compacta del historial (usada en el Home para los 3 ítems recientes)
 
-import { router } from "expo-router";
 import React from "react";
 import {
   StyleSheet,
@@ -10,19 +9,17 @@ import {
 } from "react-native";
 import { ProductAnalysis, Verdict } from "@/types";
 import { useColors } from "@/hooks/useColors";
+import { scoreToColor } from "@/utils/scoreColor";
 
 interface HistoryItemProps {
   item: ProductAnalysis;
   onPress?: () => void;
 }
 
-const VERDICT_CONFIG: Record<
-  Verdict,
-  { label: string; shortLabel: string }
-> = {
-  lo_compro: { label: "Lo compro", shortLabel: "LO COMPRO" },
-  lo_compro_con_matiz: { label: "Con matiz", shortLabel: "CON MATIZ" },
-  no_lo_compro: { label: "No lo compro", shortLabel: "NO COMPRO" },
+const VERDICT_CONFIG: Record<Verdict, { shortLabel: string }> = {
+  lo_compro:           { shortLabel: "LO COMPRO" },
+  lo_compro_con_matiz: { shortLabel: "CON MATIZ" },
+  no_lo_compro:        { shortLabel: "NO COMPRO" },
 };
 
 function formatDate(isoString: string): string {
@@ -31,15 +28,9 @@ function formatDate(isoString: string): string {
 }
 
 export function HistoryItem({ item, onPress }: HistoryItemProps) {
-  const colors = useColors();
-  const verdict = VERDICT_CONFIG[item.verdict];
-
-  const scoreColor =
-    item.score >= 65
-      ? colors.verdictGreen
-      : item.score >= 40
-      ? colors.verdictYellow
-      : colors.verdictRed;
+  const colors     = useColors();
+  const verdict    = VERDICT_CONFIG[item.verdict];
+  const scoreColor = scoreToColor(item.score, colors);
 
   return (
     <TouchableOpacity
@@ -69,12 +60,7 @@ export function HistoryItem({ item, onPress }: HistoryItemProps) {
       </View>
 
       {/* Verdict badge */}
-      <View
-        style={[
-          styles.verdictBadge,
-          { backgroundColor: `${scoreColor}15` },
-        ]}
-      >
+      <View style={[styles.verdictBadge, { backgroundColor: `${scoreColor}15` }]}>
         <Text style={[styles.verdictText, { color: scoreColor }]}>
           {verdict.shortLabel}
         </Text>

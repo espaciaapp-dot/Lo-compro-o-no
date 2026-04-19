@@ -1,15 +1,10 @@
-# Learn more https://docs.github.com/en/get-started/getting-started-with-git/ignoring-files
-
-# dependencies
-node_modules/
-
-# Expo
+# ─── Expo ────────────────────────────────────────────────────────────────────
 .expo/
 dist/
 web-build/
 expo-env.d.ts
 
-# Native
+# ─── Native builds ────────────────────────────────────────────────────────────
 ios/
 android/
 *.orig.*
@@ -19,23 +14,30 @@ android/
 *.key
 *.mobileprovision
 
-# Metro
+# ─── Dependencies ─────────────────────────────────────────────────────────────
+node_modules/
+
+# ─── Metro bundler ────────────────────────────────────────────────────────────
 .metro-health-check*
 
-# debug
+# ─── TypeScript ───────────────────────────────────────────────────────────────
+*.tsbuildinfo
+
+# ─── Logs ─────────────────────────────────────────────────────────────────────
 npm-debug.*
 yarn-debug.*
 yarn-error.*
 
-# macOS
+# ─── OS ───────────────────────────────────────────────────────────────────────
 .DS_Store
 *.pem
 
-# local env files
+# ─── Env files ────────────────────────────────────────────────────────────────
+.env
 .env*.local
 
-# typescript
-*.tsbuildinfo
+# ─── Replit-specific (no relevance for local dev) ─────────────────────────────
+.replit-artifact/
+.local/
+replit.md
 .vercel
-
-.env

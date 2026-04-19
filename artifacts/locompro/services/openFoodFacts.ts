@@ -95,7 +95,7 @@ function parseOFFResponse(data: unknown, barcode: string): NormalizedProduct {
     "image_front_small_url",
     "image_front_url",
     "image_url",
-  ]);
+  ]) ?? undefined;
 
   // ── Ingredients ───────────────────────────────────────────────────────────────
   const ingredientsText =

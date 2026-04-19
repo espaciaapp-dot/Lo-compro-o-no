@@ -25,11 +25,16 @@ function RootLayoutNav() {
     <Stack screenOptions={{ headerShown: false }}>
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
       <Stack.Screen
+        name="frequency"
+        options={{ headerShown: false, presentation: "card" }}
+      />
+      <Stack.Screen
         name="result"
-        options={{
-          headerShown: false,
-          presentation: "modal",
-        }}
+        options={{ headerShown: false, presentation: "modal" }}
+      />
+      <Stack.Screen
+        name="upgrade"
+        options={{ headerShown: false, presentation: "modal" }}
       />
     </Stack>
   );

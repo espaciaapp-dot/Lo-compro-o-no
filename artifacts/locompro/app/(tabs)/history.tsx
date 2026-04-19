@@ -27,6 +27,7 @@ import { useFocusEffect } from "expo-router";
 import { Feather } from "@expo/vector-icons";
 import { useColors } from "@/hooks/useColors";
 import { clearHistory, loadHistory, removeFromHistory } from "@/utils/storage";
+import { scoreToColor } from "@/utils/scoreColor";
 import { ProductAnalysis, Verdict } from "@/types";
 
 // ─── Tipos helpers ────────────────────────────────────────────────────────────
@@ -74,14 +75,6 @@ function formatTime(isoString: string): string {
   return d.toLocaleTimeString("es-CL", { hour: "2-digit", minute: "2-digit" });
 }
 
-// ─── Score color ──────────────────────────────────────────────────────────────
-
-function getScoreColor(score: number, colors: ReturnType<typeof import("@/hooks/useColors").useColors>) {
-  if (score >= 65) return colors.verdictGreen;
-  if (score >= 40) return colors.verdictYellow;
-  return colors.verdictRed;
-}
-
 // ─── Etiquetas de veredicto ───────────────────────────────────────────────────
 
 const VERDICT_LABEL: Record<Verdict, string> = {
@@ -106,7 +99,7 @@ interface HistoryCardProps {
 
 function HistoryCard({ item, onPress, onDelete }: HistoryCardProps) {
   const colors = useColors();
-  const scoreColor = getScoreColor(item.score, colors);
+  const scoreColor = scoreToColor(item.score, colors);
 
   return (
     <TouchableOpacity

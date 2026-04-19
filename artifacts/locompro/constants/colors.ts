@@ -3,10 +3,6 @@
 
 const colors = {
   light: {
-    // Legacy aliases
-    text: "#1a1a2e",
-    tint: "#16a34a",
-
     // Core surfaces
     background: "#f8f9f4",
     foreground: "#1a1a2e",
@@ -51,11 +47,6 @@ const colors = {
     levelMidBg: "#fef3c7",
     levelHigh: "#dc2626",
     levelHighBg: "#fee2e2",
-
-    // Score gauge
-    scoreGood: "#16a34a",
-    scoreOk: "#d97706",
-    scoreBad: "#dc2626",
 
     // Tab bar
     tabBarBackground: "#ffffff",
