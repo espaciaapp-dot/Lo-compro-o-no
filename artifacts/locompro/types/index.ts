@@ -8,6 +8,46 @@ export type NutrientLevel = "bajo" | "medio" | "alto";
 
 export type ProcessingLevel = "bajo" | "medio" | "alto";
 
+// ─── Nutrient values — all per 100g / 100ml ──────────────────────────────────
+
+export interface NutrientValues {
+  calories: number;      // kcal
+  sugars: number;        // g
+  sodium: number;        // g
+  saturatedFat: number;  // g
+  fat: number;           // g
+  proteins: number;      // g
+}
+
+// ─── Data quality metadata ────────────────────────────────────────────────────
+
+export type DataSource = "api" | "mock" | "partial";
+
+export interface DataQuality {
+  /** 0–1: fraction of expected nutrient fields actually present in the API */
+  completeness: number;
+  /** Names of fields that were absent and defaulted */
+  missingFields: string[];
+  /** Where the data came from */
+  source: DataSource;
+}
+
+// ─── Normalized product — clean object after parsing the API response ─────────
+
+export interface NormalizedProduct {
+  barcode: string;
+  name: string;                     // never empty — fallback applied
+  imageUrl: string | undefined;
+  nutrients: NutrientValues;
+  ingredientsText: string | undefined;
+  novaGroup: 1 | 2 | 3 | 4;        // defaults to 3 (processed) if unknown
+  categoriesTags: string[];
+  nutriscoreGrade: string | undefined;
+  dataQuality: DataQuality;
+}
+
+// ─── Nutrient profile for display chips ──────────────────────────────────────
+
 export interface NutrientProfile {
   calories: NutrientLevel;
   sugars: NutrientLevel;
@@ -17,38 +57,20 @@ export interface NutrientProfile {
   processing: ProcessingLevel;
 }
 
+// ─── Final analysis result ────────────────────────────────────────────────────
+
 export interface ProductAnalysis {
   barcode: string;
   productName: string;
   imageUrl?: string;
-  score: number; // 1–100 (higher = healthier)
+  score: number;                   // 1–100 (higher = healthier)
   verdict: Verdict;
   summary: string;
-  proRecommendation?: string; // only for Pro plan
+  proRecommendation?: string;      // only for Pro plan
   nutrients: NutrientProfile;
   frequency: ConsumptionFrequency;
-  analyzedAt: string; // ISO date string
-}
-
-export interface RawProduct {
-  code: string;
-  product: {
-    product_name?: string;
-    image_front_url?: string;
-    nutriments?: {
-      "energy-kcal_100g"?: number;
-      sugars_100g?: number;
-      sodium_100g?: number;
-      "saturated-fat_100g"?: number;
-      fat_100g?: number;
-      proteins_100g?: number;
-    };
-    ingredients_text?: string;
-    nova_group?: number; // 1–4 processing level
-    nutriscore_grade?: string;
-    categories_tags?: string[];
-  };
-  status: number;
+  analyzedAt: string;              // ISO date string
+  dataQuality: DataQuality;        // propagated from NormalizedProduct
 }
 
 export type PlanType = "free" | "pro";
