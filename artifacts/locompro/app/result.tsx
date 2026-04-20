@@ -63,6 +63,19 @@ const FREQUENCY_LABEL: Record<string, string> = {
   frecuente: "Frecuente",
 };
 
+// ─── Formateo de valores numéricos para chips ─────────────────────────────────
+
+function fmt(value: number | undefined, unit: string, decimals = 0): string | undefined {
+  if (value === undefined || value === null) return undefined;
+  const rounded = decimals > 0 ? value.toFixed(decimals) : Math.round(value).toString();
+  return `${rounded} ${unit}`;
+}
+
+function fmtNova(nova: 1 | 2 | 3 | 4 | undefined): string | undefined {
+  if (!nova) return undefined;
+  return `NOVA ${nova}`;
+}
+
 // ─── Pantalla ─────────────────────────────────────────────────────────────────
 
 export default function ResultScreen() {
@@ -252,16 +265,19 @@ export default function ResultScreen() {
           <NutrientChip
             label="Calorías"
             level={analysis.nutrients.calories}
+            value={fmt(analysis.nutrientValues?.calories, "kcal")}
             variant="card"
           />
           <NutrientChip
             label="Azúcares"
             level={analysis.nutrients.sugars}
+            value={fmt(analysis.nutrientValues?.sugars, "g")}
             variant="card"
           />
           <NutrientChip
             label="Sodio"
             level={analysis.nutrients.sodium}
+            value={fmt(analysis.nutrientValues?.sodium, "g", 2)}
             variant="card"
           />
         </View>
@@ -271,17 +287,20 @@ export default function ResultScreen() {
           <NutrientChip
             label="Grasas"
             level={analysis.nutrients.fat}
+            value={fmt(analysis.nutrientValues?.saturatedFat, "g sat.")}
             variant="card"
           />
           <NutrientChip
             label="Proteínas"
             level={analysis.nutrients.protein}
+            value={fmt(analysis.nutrientValues?.proteins, "g")}
             variant="card"
             inverted
           />
           <NutrientChip
             label="Procesamiento"
             level={analysis.nutrients.processing}
+            value={fmtNova(analysis.novaGroup)}
             variant="card"
           />
         </View>

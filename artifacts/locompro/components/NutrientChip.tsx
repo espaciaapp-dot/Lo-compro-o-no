@@ -24,6 +24,8 @@ const NUTRIENT_ICONS: Record<string, keyof typeof Feather.glyphMap> = {
 interface NutrientChipProps {
   label: string;
   level: NutrientLevel;
+  /** Valor numérico formateado para mostrar debajo del nombre (ej: "23 g", "150 kcal") */
+  value?: string;
   /** Si true, "alto" es bueno (proteínas) — invierte el color de riesgo */
   inverted?: boolean;
   variant?: "pill" | "card";
@@ -32,6 +34,7 @@ interface NutrientChipProps {
 export function NutrientChip({
   label,
   level,
+  value,
   inverted = false,
   variant = "pill",
 }: NutrientChipProps) {
@@ -77,6 +80,13 @@ export function NutrientChip({
         <Text style={[cardStyles.label, { color: palette.fg }]} numberOfLines={1}>
           {label}
         </Text>
+
+        {/* Valor numérico (si está disponible) */}
+        {value ? (
+          <Text style={[cardStyles.value, { color: palette.fg + "cc" }]} numberOfLines={1}>
+            {value}
+          </Text>
+        ) : null}
 
         {/* Nivel */}
         <View style={[cardStyles.badge, { backgroundColor: palette.fg }]}>
@@ -152,6 +162,11 @@ const cardStyles = StyleSheet.create({
   label: {
     fontSize: 11,
     fontFamily: "Inter_500Medium",
+    textAlign: "center",
+  },
+  value: {
+    fontSize: 10,
+    fontFamily: "Inter_600SemiBold",
     textAlign: "center",
   },
   badge: {

@@ -209,6 +209,16 @@ export const CATEGORY_OVERRIDES: Record<string, CategoryOverride> = {
     novaMultiplier:   1.4,   // el procesamiento se amplifica — es el riesgo real
     note: "A pesar del marketing saludable, este producto es altamente procesado y contiene una larga lista de aditivos.",
   },
+
+  // Salsas, aderezos y condimentos
+  // Porciones pequeñas pero alto sodio, azúcares añadidos y aditivos frecuentes.
+  condiments: {
+    flatPenalty:      4,
+    sugarMultiplier:  1.2,
+    sodiumMultiplier: 1.5,   // sodio amplificado: ketchup, mayonesas, aderezos
+    novaMultiplier:   1.2,
+    note: "Los aderezos y salsas industriales suelen concentrar sodio y azúcares añadidos. Considerar la porción real utilizada.",
+  },
 };
 
 // ─── Mapeo de etiquetas Open Food Facts → clave de CATEGORY_OVERRIDES ────────
@@ -258,6 +268,16 @@ export const CATEGORY_TAG_MAP: Record<string, keyof typeof CATEGORY_OVERRIDES> =
   "en:protein-bars":                     "ultra_processed_health",
   "en:diet-foods":                       "ultra_processed_health",
   "en:sport-nutrition":                  "ultra_processed_health",
+  // Salsas, aderezos y condimentos
+  "en:condiments":                       "condiments",
+  "en:sauces":                           "condiments",
+  "en:dressings":                        "condiments",
+  "en:ketchup":                          "condiments",
+  "en:mayonnaises":                      "condiments",
+  "en:mustards":                         "condiments",
+  "en:barbecue-sauces":                  "condiments",
+  "en:hot-sauces":                       "condiments",
+  "en:vinegar-dressings":                "condiments",
 };
 
 // ─── Helper: nivel de nutriente ───────────────────────────────────────────────

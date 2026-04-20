@@ -59,7 +59,7 @@ A React Native / Expo mobile app that scans food product barcodes and gives nutr
 
 **Key files:**
 - `constants/rules.ts` — all scoring thresholds and rules
-- `lib/scoreProduct.ts` — analysis engine
+- `utils/scoreProduct.ts` — analysis engine
 - `lib/openFoodFacts.ts` — API client with mock fallback
 - `lib/storage.ts` — AsyncStorage history helpers
 - `context/PlanContext.tsx` — Free/Pro state management

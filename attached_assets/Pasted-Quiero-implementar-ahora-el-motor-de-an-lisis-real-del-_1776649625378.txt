@@ -1,0 +1,61 @@
+Quiero implementar ahora el motor de análisis real del producto, sin cambiar la estructura del proyecto y sin mezclar lógica con UI.
+
+Objetivo:
+Calcular un puntaje global de 1 a 100 y un veredicto final:
+- "Lo compro"
+- "Lo compro con matiz"
+- "No lo compro"
+
+Reglas del motor:
+1. El análisis debe ponderar:
+   - 60% tabla nutricional
+   - 40% ingredientes
+
+2. La tabla nutricional debe considerar al menos:
+   - calorías
+   - azúcares
+   - sodio
+   - grasas saturadas o grasas relevantes
+   - proteínas
+   - densidad energética / impacto por porción razonable
+
+3. Ingredientes:
+   - ponderar según orden de aparición
+   - penalizar ingredientes críticos en primeras posiciones
+   - considerar nivel de procesamiento
+   - penalizar presencia de azúcares añadidos, jarabes, aceites refinados, aditivos ultraprocesados y alcohol cuando corresponda
+
+4. La frecuencia elegida por el usuario debe afectar el resultado:
+   - ocasional: castigo más bajo
+   - moderado: castigo medio
+   - frecuente: castigo más alto
+
+5. Crear reglas especiales para categorías donde la tabla nutricional puede engañar:
+   - bebidas
+   - snacks
+   - alcohol
+   - productos zero/light
+   - cereales/barritas
+   - salsas/aderezos
+
+6. El resultado debe entregar:
+   - score 1 a 100
+   - veredicto principal
+   - niveles visuales o estructurados para:
+     calorías, azúcares, sodio, grasas, proteínas y procesamiento
+   - texto resumen breve
+
+7. Mantener texto distinto por plan:
+   - free: contexto general sin recomendación personalizada
+   - pro: recomendación personalizada y cierre exclusivo
+
+Requisitos técnicos:
+- Crear una función separada tipo scoreProduct()
+- Crear un archivo separado para reglas y umbrales
+- No meter toda la lógica dentro de la pantalla de resultado
+- Si faltan datos del producto, usar fallback razonable y no romper la app
+- Mantener compatibilidad con Expo Go
+- No cambiar navegación ni estructura actual
+
+Objetivo final:
+Que al escanear o ingresar código manualmente, el resultado ya use un scoring real basado en nutrición + ingredientes + frecuencia.

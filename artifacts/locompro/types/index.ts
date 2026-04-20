@@ -63,14 +63,16 @@ export interface ProductAnalysis {
   barcode: string;
   productName: string;
   imageUrl?: string;
-  score: number;                   // 1–100 (higher = healthier)
+  score: number;                    // 1–100 (higher = healthier)
   verdict: Verdict;
   summary: string;
-  proRecommendation?: string;      // only for Pro plan
+  proRecommendation?: string;       // only for Pro plan
   nutrients: NutrientProfile;
+  nutrientValues?: NutrientValues;  // actual numbers per 100g/ml, for display
+  novaGroup?: 1 | 2 | 3 | 4;       // for processing chip numeric display
   frequency: ConsumptionFrequency;
-  analyzedAt: string;              // ISO date string
-  dataQuality: DataQuality;        // propagated from NormalizedProduct
+  analyzedAt: string;               // ISO date string
+  dataQuality: DataQuality;         // propagated from NormalizedProduct
 }
 
 export type PlanType = "free" | "pro";

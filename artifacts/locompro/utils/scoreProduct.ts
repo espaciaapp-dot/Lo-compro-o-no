@@ -293,6 +293,8 @@ export function scoreProduct(
     summary:           buildSummary(breakdown.finalScore, nutrientProfile, override, isDeceptive, isPartialData),
     proRecommendation: isPro ? buildProRecommendation(breakdown.finalScore, frequency, isDeceptive) : undefined,
     nutrients:         nutrientProfile,
+    nutrientValues:    product.nutrients,
+    novaGroup:         product.novaGroup,
     frequency,
     analyzedAt:        new Date().toISOString(),
     dataQuality:       product.dataQuality,
