@@ -69,3 +69,6 @@ A React Native / Expo mobile app that scans food product barcodes and gives nutr
 - Expo SDK 54, Expo Router (file-based routing)
 - AsyncStorage for local persistence (no backend)
 - expo-camera for barcode scanning
+
+**Known patch:**
+- `@expo/metro@54.2.0` is patched via `patches/@expo__metro@54.2.0.patch` to add missing exports for nested paths (e.g. `./metro/lib/formatBundlingError`). Node.js v24 strict exports enforcement does not allow the `"./*"` glob to match multi-level paths like `"./metro/lib/..."`. The patch adds explicit entries. This is registered in the workspace root `package.json` under `pnpm.patchedDependencies`.

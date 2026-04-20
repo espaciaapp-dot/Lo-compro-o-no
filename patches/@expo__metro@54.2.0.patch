@@ -1,0 +1,15 @@
+diff --git a/package.json b/package.json
+index 7a1b7c6ce5a2b377bfe386d1916be80be3dd42d9..14fb87110e36ff2eaf1e2d9c43469329a2e06bb9 100644
+--- a/package.json
++++ b/package.json
+@@ -35,6 +35,10 @@
+     "./package.json": "./package.json",
+     "./*": "./*.js",
+     "./*.js": "./*.js",
++    "./metro/lib/formatBundlingError": "./metro/lib/formatBundlingError.js",
++    "./metro/DeltaBundler/Serializers/hmrJSBundle": "./metro/DeltaBundler/Serializers/hmrJSBundle.js",
++    "./metro-config/defaults/defaults": "./metro-config/defaults/defaults.js",
++    "./metro-core/canonicalize": "./metro-core/canonicalize.js",
+     "./metro": "./metro/index.js",
+     "./metro-babel-transformer": "./metro-babel-transformer/index.js",
+     "./metro-cache": "./metro-cache/index.js",

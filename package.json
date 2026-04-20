@@ -10,7 +10,15 @@
   },
   "private": true,
   "devDependencies": {
-    "typescript": "~5.9.2",
-    "prettier": "^3.8.1"
+    "prettier": "^3.8.1",
+    "typescript": "~5.9.2"
+  },
+  "dependencies": {
+    "expo": "~54.0.33"
+  },
+  "pnpm": {
+    "patchedDependencies": {
+      "@expo/metro@54.2.0": "patches/@expo__metro@54.2.0.patch"
+    }
   }
 }
