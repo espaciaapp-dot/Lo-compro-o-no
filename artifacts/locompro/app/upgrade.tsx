@@ -213,7 +213,7 @@ export default function UpgradeScreen() {
         <Text style={[styles.priceNote, { color: colors.mutedForeground }]}>
           Solo{" "}
           <Text style={[styles.priceHighlight, { color: colors.primary }]}>
-            $2.99/mes
+            $3.490 CLP/mes
           </Text>
           {" "}· Cancela cuando quieras
         </Text>

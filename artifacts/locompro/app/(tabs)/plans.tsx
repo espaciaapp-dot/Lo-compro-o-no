@@ -131,10 +131,10 @@ export default function PlansScreen() {
           </Text>
           <View style={styles.priceRow}>
             <Text style={[styles.price, { color: colors.primaryForeground }]}>
-              $2.99
+              $3.490
             </Text>
             <Text style={[styles.pricePer, { color: `${colors.primaryForeground}bb` }]}>
-              /mes
+              {" "}CLP/mes
             </Text>
           </View>
           <Text
